@@ -451,4 +451,146 @@
           <input class="line-input" id="nombre" type="text" placeholder="Escribe tu nombre" />
         </div>
 
-        <div class="
+        <div class="field-row">
+          <label for="edad">Tengo</label>
+          <input class="line-input short" id="edad" type="text" placeholder="—" />
+          <span>años y este año me porté:</span>
+        </div>
+
+        <div class="behavior-group" role="radiogroup" aria-label="Comportamiento este año">
+          <label class="behavior-chip">
+            <input type="radio" name="comportamiento" value="Muy bien" />
+            Muy bien
+          </label>
+          <label class="behavior-chip">
+            <input type="radio" name="comportamiento" value="Bien" />
+            Bien
+          </label>
+          <label class="behavior-chip">
+            <input type="radio" name="comportamiento" value="Regular" />
+            Regular
+          </label>
+        </div>
+
+        <p class="wishes-label">Esta navidad me gustaría pedirte:</p>
+        <textarea class="wishes-area" id="deseos" placeholder="Escribe aquí tus deseos..."></textarea>
+
+        <div class="signoff">
+          <label for="firma">Gracias, con cariño:</label>
+          <input class="line-input" id="firma" type="text" placeholder="Tu firma" />
+        </div>
+
+        <div class="status" id="statusMsg"></div>
+      </div>
+    </article>
+  </div>
+
+  <script>
+    const WHATSAPP_NUMBER = "593984788162";
+    const STORAGE_KEY = "carta_santa_editable_v1";
+
+    const envelopeWrap = document.getElementById("envelopeWrap");
+    const letterCard = document.getElementById("letterCard");
+    const foldBtn = document.getElementById("foldBtn");
+    const saveBtn = document.getElementById("saveBtn");
+    const waBtn = document.getElementById("waBtn");
+    const printBtn = document.getElementById("printBtn");
+    const statusMsg = document.getElementById("statusMsg");
+
+    const nombreEl = document.getElementById("nombre");
+    const edadEl = document.getElementById("edad");
+    const deseosEl = document.getElementById("deseos");
+    const firmaEl = document.getElementById("firma");
+
+    function openEnvelope() {
+      if (envelopeWrap.classList.contains("opening")) return;
+      envelopeWrap.classList.add("opening");
+      setTimeout(() => {
+        envelopeWrap.classList.add("hidden");
+        letterCard.classList.add("visible");
+        foldBtn.style.display = "inline-block";
+        nombreEl.focus();
+      }, 650);
+    }
+
+    function foldEnvelope() {
+      letterCard.classList.remove("visible");
+      envelopeWrap.classList.remove("hidden", "opening");
+      foldBtn.style.display = "none";
+    }
+
+    function saveData() {
+      const selected = document.querySelector('input[name="comportamiento"]:checked');
+      const data = {
+        nombre: nombreEl.value,
+        edad: edadEl.value,
+        comportamiento: selected ? selected.value : "",
+        deseos: deseosEl.value,
+        firma: firmaEl.value
+      };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        statusMsg.textContent = "Guardado en este navegador.";
+      } catch (e) {
+        statusMsg.textContent = "No se pudo guardar automáticamente.";
+      }
+    }
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        nombreEl.value = data.nombre || "";
+        edadEl.value = data.edad || "";
+        deseosEl.value = data.deseos || "";
+        firmaEl.value = data.firma || "";
+        if (data.comportamiento) {
+          const radio = document.querySelector(`input[name="comportamiento"][value="${data.comportamiento}"]`);
+          if (radio) radio.checked = true;
+        }
+      } catch (e) {}
+    }
+
+    function sendWhatsApp() {
+      saveData();
+      const selected = document.querySelector('input[name="comportamiento"]:checked');
+      const texto = [
+        "🎄 *Carta a Santa*",
+        `Nombre: ${nombreEl.value || "—"}`,
+        `Edad: ${edadEl.value || "—"}`,
+        `Comportamiento: ${selected ? selected.value : "—"}`,
+        `Deseos:\n${deseosEl.value || "—"}`,
+        `Firma: ${firmaEl.value || "—"}`
+      ].join("\n");
+
+      const base = WHATSAPP_NUMBER
+        ? `https://wa.me/${WHATSAPP_NUMBER}?text=`
+        : "https://wa.me/?text=";
+      window.open(base + encodeURIComponent(texto), "_blank", "noopener");
+    }
+
+    envelopeWrap.addEventListener("click", openEnvelope);
+    envelopeWrap.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openEnvelope();
+      }
+    });
+
+    foldBtn.addEventListener("click", foldEnvelope);
+    saveBtn.addEventListener("click", saveData);
+    waBtn.addEventListener("click", sendWhatsApp);
+    printBtn.addEventListener("click", () => window.print());
+
+    [nombreEl, edadEl, deseosEl, firmaEl].forEach((el) => {
+      el.addEventListener("input", saveData);
+    });
+    document.querySelectorAll('input[name="comportamiento"]').forEach((r) => {
+      r.addEventListener("change", saveData);
+    });
+
+    loadData();
+  </script>
+</body>
+</html>
