@@ -1,725 +1,11 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Carta a Santa — Sobre Interactivo</title>
-  <style>
-    :root {
-      --rojo: #c41e1e;
-      --rojo-oscuro: #8f1212;
-      --verde: #2d4f36;
-      --verde-claro: #3a6848;
-      --papel: #fffdf9;
-      --tinta: #2c2c2c;
-      --linea: #7a7a7a;
-      --sombra: 0 22px 50px rgba(0, 0, 0, 0.22);
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      background:
-        radial-gradient(circle at 20% 15%, rgba(196, 30, 30, 0.12), transparent 45%),
-        radial-gradient(circle at 85% 80%, rgba(45, 79, 54, 0.14), transparent 45%),
-        #f4efe8;
-      color: var(--tinta);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 24px 14px 56px;
-      position: relative;
-      overflow-x: hidden;
-    }
-
-    #snowCanvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 0;
-    }
-
-    .topbar,
-    .stage,
-    .sealed-overlay {
-      position: relative;
-      z-index: 1;
-    }
-
-    .topbar {
-      width: 100%;
-      max-width: 720px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 16px;
-    }
-
-    .badge {
-      font-size: 0.85rem;
-      font-weight: 600;
-      color: var(--verde);
-      background: rgba(45, 79, 54, 0.12);
-      padding: 6px 12px;
-      border-radius: 999px;
-    }
-
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    button {
-      border: 0;
-      border-radius: 10px;
-      padding: 9px 13px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: transform 0.15s ease, opacity 0.15s ease;
-    }
-
-    button:active {
-      transform: scale(0.97);
-    }
-
-    .btn-primary {
-      background: var(--rojo);
-      color: #fff;
-    }
-
-    .btn-secondary {
-      background: var(--verde);
-      color: #fff;
-    }
-
-    .btn-whatsapp {
-      background: #1fa855;
-      color: #fff;
-    }
-
-    .btn-ghost {
-      background: rgba(255, 255, 255, 0.92);
-      color: var(--tinta);
-      border: 1px solid #d6d0c7;
-    }
-
-    .stage {
-      width: 100%;
-      max-width: 720px;
-      perspective: 1400px;
-    }
-
-    /* SOBRE CERRADO */
-    .envelope-wrap {
-      position: relative;
-      width: 100%;
-      max-width: 460px;
-      aspect-ratio: 4 / 3;
-      margin: 24px auto;
-      cursor: pointer;
-      touch-action: manipulation;
-    }
-
-    .envelope-wrap.hidden {
-      display: none;
-    }
-
-    .envelope {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      border-radius: 16px;
-      background: repeating-linear-gradient(
-        -45deg,
-        var(--rojo) 0 16px,
-        #fff 16px 32px,
-        var(--verde) 32px 48px,
-        #fff 48px 64px
-      );
-      padding: 12px;
-      box-shadow: var(--sombra);
-    }
-
-    .envelope-inner {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      background: #fbf6ee;
-      border-radius: 10px;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .flap {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 56%;
-      background: linear-gradient(180deg, var(--rojo) 0%, var(--rojo-oscuro) 100%);
-      clip-path: polygon(0 0, 100% 0, 50% 100%);
-      transform-origin: top center;
-      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
-      z-index: 3;
-      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.18);
-    }
-
-    .envelope-wrap.opening .flap {
-      transform: rotateX(175deg);
-    }
-
-    .pocket-left,
-    .pocket-right,
-    .pocket-bottom {
-      position: absolute;
-      inset: 0;
-      z-index: 2;
-    }
-
-    .pocket-left {
-      background: #efe5d6;
-      clip-path: polygon(0 0, 52% 52%, 0 100%);
-    }
-
-    .pocket-right {
-      background: #e6d9c5;
-      clip-path: polygon(100% 0, 48% 52%, 100% 100%);
-    }
-
-    .pocket-bottom {
-      background: #f5ede0;
-      clip-path: polygon(0 100%, 50% 44%, 100% 100%);
-      border-top: 1px solid rgba(0, 0, 0, 0.05);
-    }
-
-    .wax-seal {
-      position: relative;
-      z-index: 4;
-      margin-top: 44px;
-      width: 98px;
-      height: 98px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 32% 30%, #e63939, #8d0f0f 75%);
-      color: #fff5e6;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 10px 24px rgba(110, 10, 10, 0.4), inset 0 2px 6px rgba(255, 255, 255, 0.28);
-      border: 3px solid rgba(255, 235, 205, 0.45);
-      user-select: none;
-    }
-
-    .wax-seal span:first-child {
-      font-size: 1.5rem;
-      line-height: 1;
-    }
-
-    .wax-seal span:last-child {
-      font-size: 0.72rem;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      margin-top: 3px;
-    }
-
-    .hint {
-      text-align: center;
-      font-size: 0.95rem;
-      color: #555;
-      margin-top: 10px;
-    }
-
-    /* CARTA EDITABLE */
-    .letter-card {
-      display: none;
-      background: repeating-linear-gradient(
-        -45deg,
-        var(--rojo) 0 14px,
-        #fff 14px 28px,
-        var(--verde) 28px 42px,
-        #fff 42px 56px
-      );
-      padding: 16px;
-      border-radius: 16px;
-      box-shadow: var(--sombra);
-      animation: slideUp 0.5s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .letter-card.visible {
-      display: block;
-    }
-
-    @keyframes slideUp {
-      from {
-        opacity: 0;
-        transform: translateY(24px) scale(0.98);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-      }
-    }
-
-    .letter-sheet {
-      background: var(--papel);
-      border-radius: 10px;
-      padding: 26px 24px 30px;
-    }
-
-    .letter-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 14px;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
-    }
-
-    h1 {
-      margin: 0;
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: clamp(1.7rem, 4.4vw, 2.4rem);
-      color: var(--rojo);
-    }
-
-    .dedication {
-      margin: 4px 0 0;
-      font-size: 0.95rem;
-      color: var(--verde);
-      font-weight: 600;
-    }
-
-    .stamp {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      border: 2px dashed var(--verde);
-      border-radius: 8px;
-      padding: 8px 12px;
-      background: rgba(58, 104, 72, 0.08);
-      color: var(--verde);
-      font-size: 0.78rem;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-    }
-
-    .controls-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      justify-content: space-between;
-      margin: 12px 0 16px;
-      padding: 10px 12px;
-      border-radius: 12px;
-      background: #f8f4ed;
-      border: 1px solid #e6dfd4;
-    }
-
-    .tone-group {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      align-items: center;
-    }
-
-    .tone-btn {
-      padding: 6px 11px;
-      border-radius: 999px;
-      font-size: 0.82rem;
-      background: #fff;
-      color: var(--tinta);
-      border: 1px solid #cfc8be;
-    }
-
-    .tone-btn.active {
-      background: var(--verde);
-      color: #fff;
-      border-color: var(--verde);
-    }
-
-    .field-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      gap: 8px;
-      font-size: 1.08rem;
-      margin: 13px 0;
-    }
-
-    .line-input {
-      border: 0;
-      border-bottom: 1.5px solid var(--linea);
-      background: transparent;
-      font-size: 1.06rem;
-      font-family: inherit;
-      color: var(--tinta);
-      padding: 4px 6px;
-      min-width: 120px;
-      flex: 1;
-    }
-
-    .line-input.short {
-      max-width: 84px;
-      flex: 0 0 84px;
-      text-align: center;
-    }
-
-    .line-input:focus {
-      outline: none;
-      border-bottom-color: var(--rojo);
-      background: rgba(196, 30, 30, 0.04);
-    }
-
-    .behavior-group {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 10px;
-      margin: 14px 0 18px;
-    }
-
-    .behavior-chip,
-    .extra-check {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 7px 14px;
-      border-radius: 999px;
-      border: 1.5px solid #cfc8be;
-      background: #fff;
-      font-size: 0.96rem;
-      cursor: pointer;
-      user-select: none;
-    }
-
-    .behavior-chip input,
-    .extra-check input {
-      accent-color: var(--rojo);
-    }
-
-    .wishes-label {
-      font-size: 1.08rem;
-      margin: 8px 0 6px;
-    }
-
-    .suggestions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 10px;
-    }
-
-    .chip-sug {
-      padding: 5px 10px;
-      font-size: 0.8rem;
-      border-radius: 999px;
-      background: rgba(196, 30, 30, 0.08);
-      color: var(--rojo-oscuro);
-      border: 1px solid rgba(196, 30, 30, 0.2);
-    }
-
-    .wishes-area {
-      width: 100%;
-      min-height: 195px;
-      border: 0;
-      background: repeating-linear-gradient(
-        to bottom,
-        transparent 0px,
-        transparent 33px,
-        var(--linea) 33px,
-        var(--linea) 34.5px
-      );
-      line-height: 34.5px;
-      font-size: 1.06rem;
-      font-family: inherit;
-      color: var(--tinta);
-      resize: vertical;
-      padding: 0 4px;
-    }
-
-    .wishes-area:focus {
-      outline: none;
-    }
-
-    .meta-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      justify-content: space-between;
-      margin-top: 8px;
-      font-size: 0.85rem;
-      color: #666;
-    }
-
-    .signoff {
-      margin-top: 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      max-width: 340px;
-    }
-
-    .preview-box {
-      margin-top: 18px;
-      padding: 12px 14px;
-      border-radius: 12px;
-      background: #f6f3ed;
-      border: 1px solid #ded7cb;
-    }
-
-    .preview-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 6px;
-      font-size: 0.85rem;
-      font-weight: 700;
-      color: var(--verde);
-    }
-
-    .preview-text {
-      margin: 0;
-      white-space: pre-wrap;
-      font-family: inherit;
-      font-size: 0.9rem;
-      color: #333;
-    }
-
-    .status {
-      margin-top: 10px;
-      font-size: 0.86rem;
-      color: var(--verde);
-      min-height: 20px;
-    }
-
-    .status.warn {
-      color: var(--rojo-oscuro);
-      font-weight: 600;
-    }
-
-    /* MODAL SELLADO */
-    .sealed-overlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(20, 20, 20, 0.55);
-      align-items: center;
-      justify-content: center;
-      padding: 18px;
-      z-index: 20;
-    }
-
-    .sealed-overlay.visible {
-      display: flex;
-    }
-
-    .sealed-modal {
-      width: 100%;
-      max-width: 400px;
-      background: var(--papel);
-      border-radius: 18px;
-      padding: 24px 22px;
-      text-align: center;
-      box-shadow: var(--sombra);
-      border: 3px solid var(--rojo);
-    }
-
-    .sealed-modal h2 {
-      margin: 0 0 8px;
-      color: var(--rojo);
-      font-family: Georgia, serif;
-    }
-
-    .sealed-modal p {
-      margin: 0 0 18px;
-      color: #444;
-      font-size: 0.95rem;
-    }
-
-    .sealed-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      justify-content: center;
-    }
-
-    @media print {
-      body {
-        background: #fff;
-        padding: 0;
-      }
-      #snowCanvas, .topbar, .envelope-wrap, .hint, .status, .sealed-overlay, .suggestions, .controls-row, .preview-box {
-        display: none !important;
-      }
-      .letter-card {
-        display: block !important;
-        box-shadow: none;
-        padding: 8px;
-      }
-    }
-  </style>
-</head>
-<body>
-  <canvas id="snowCanvas" aria-hidden="true"></canvas>
-
-  <div class="topbar">
-    <span class="badge">Polo Norte • Envío Express</span>
-    <div class="actions">
-      <button class="btn-ghost" id="snowBtn" type="button">Nieve: ON</button>
-      <button class="btn-ghost" id="soundBtn" type="button">Sonido: ON</button>
-      <button class="btn-ghost" id="foldBtn" type="button" style="display:none;">Cerrar sobre</button>
-      <button class="btn-secondary" id="saveBtn" type="button">Guardar</button>
-      <button class="btn-whatsapp" id="waBtn" type="button">Sellar y enviar</button>
-      <button class="btn-primary" id="printBtn" type="button">Imprimir / PDF</button>
-    </div>
-  </div>
-
-  <div class="stage">
-    <div class="envelope-wrap" id="envelopeWrap" role="button" tabindex="0" aria-label="Abrir sobre de Carta a Santa">
-      <div class="envelope">
-        <div class="envelope-inner">
-          <div class="flap"></div>
-          <div class="pocket-left"></div>
-          <div class="pocket-right"></div>
-          <div class="pocket-bottom"></div>
-          <div class="wax-seal">
-            <span>★</span>
-            <span>Abrir</span>
-          </div>
-        </div>
-      </div>
-      <p class="hint">Toca el sello para abrir el sobre y editar tu carta</p>
-    </div>
-
-    <article class="letter-card" id="letterCard">
-      <div class="letter-sheet">
-        <div class="letter-header">
-          <div>
-            <h1 id="greetingTitle">Querido Santa:</h1>
-            <p class="dedication" id="dedicationText" style="display:none;"></p>
-          </div>
-          <div class="stamp">❄ POLO NORTE • ENVÍO EXPRESS</div>
-        </div>
-
-        <div class="controls-row">
-          <div class="tone-group" role="group" aria-label="Estilo de carta">
-            <span style="font-size:0.84rem;font-weight:600;color:#555;">Estilo:</span>
-            <button class="tone-btn active" type="button" data-tone="clasico">Clásico</button>
-            <button class="tone-btn" type="button" data-tone="divertido">Divertido</button>
-            <button class="tone-btn" type="button" data-tone="corto">Corto</button>
-          </div>
-          <label class="extra-check">
-            <input type="checkbox" id="cookiesCheck" />
-            Dejaré galletas y leche
-          </label>
-        </div>
-
-        <div class="field-row">
-          <label for="nombre">Mi nombre es</label>
-          <input class="line-input" id="nombre" type="text" placeholder="Escribe tu nombre" />
-        </div>
-
-        <div class="field-row">
-          <label for="edad">Tengo</label>
-          <input class="line-input short" id="edad" type="text" placeholder="—" />
-          <span>años y este año me porté:</span>
-        </div>
-
-        <div class="behavior-group" role="radiogroup" aria-label="Comportamiento este año">
-          <label class="behavior-chip">
-            <input type="radio" name="comportamiento" value="Muy bien" />
-            Muy bien
-          </label>
-          <label class="behavior-chip">
-            <input type="radio" name="comportamiento" value="Bien" />
-            Bien
-          </label>
-          <label class="behavior-chip">
-            <input type="radio" name="comportamiento" value="Regular" />
-            Regular
-          </label>
-        </div>
-
-        <p class="wishes-label" id="wishesLabel">Esta navidad me gustaría pedirte:</p>
-        <div class="suggestions" aria-label="Sugerencias de deseos">
-          <button class="chip-sug" type="button" data-wish="Salud y paz para toda mi familia">+ Salud y paz</button>
-          <button class="chip-sug" type="button" data-wish="Un viaje especial juntos">+ Un viaje</button>
-          <button class="chip-sug" type="button" data-wish="Éxito en mis proyectos">+ Éxito en proyectos</button>
-          <button class="chip-sug" type="button" data-wish="Un detalle sorpresa">+ Detalle sorpresa</button>
-        </div>
-
-        <textarea class="wishes-area" id="deseos" maxlength="600" placeholder="Escribe aquí tus deseos..."></textarea>
-
-        <div class="meta-row">
-          <span id="charCount">0 / 600 caracteres</span>
-          <button class="btn-ghost" id="resetBtn" type="button" style="padding:6px 10px;font-size:0.8rem;">Nueva carta</button>
-        </div>
-
-        <div class="signoff">
-          <label for="firma">Gracias, con cariño:</label>
-          <input class="line-input" id="firma" type="text" placeholder="Tu firma" />
-        </div>
-
-        <div class="preview-box">
-          <div class="preview-header">
-            <span>Vista previa para WhatsApp</span>
-            <button class="btn-ghost" id="copyBtn" type="button" style="padding:5px 10px;font-size:0.78rem;">Copiar texto</button>
-          </div>
-          <pre class="preview-text" id="previewText"></pre>
-        </div>
-
-        <div class="status" id="statusMsg"></div>
-      </div>
-    </article>
-  </div>
-
-  <div class="sealed-overlay" id="sealedOverlay" role="dialog" aria-modal="true" aria-labelledby="sealedTitle">
-    <div class="sealed-modal">
-      <div style="font-size:2rem;margin-bottom:6px;">📮</div>
-      <h2 id="sealedTitle">Carta sellada para el Polo Norte</h2>
-      <p>Tu mensaje ya está listo para abrirse en WhatsApp y enviarse al número configurado.</p>
-      <div class="sealed-actions">
-        <button class="btn-whatsapp" id="confirmWaBtn" type="button">Abrir WhatsApp</button>
-        <button class="btn-ghost" id="editAgainBtn" type="button">Seguir editando</button>
-      </div>
-    </div>
-  </div>
-
   <script>
     const WHATSAPP_NUMBER = "593984788162";
     const STORAGE_KEY = "carta_santa_interactiva_v2";
 
     const TONES = {
-      clasico: {
-        title: "Querido Santa:",
-        wishes: "Esta navidad me gustaría pedirte:"
-      },
-      divertido: {
-        title: "¡Hola Santa, equipo de elfos!",
-        wishes: "Prometo no asustar a los renos si me traes:"
-      },
-      corto: {
-        title: "Santa express:",
-        wishes: "Mis deseos de Navidad:"
-      }
+      clasico: { title: "Querido Santa:", wishes: "Esta navidad me gustaría pedirte:" },
+      divertido: { title: "¡Hola Santa, equipo de elfos!", wishes: "Prometo no asustar a los renos si me traes:" },
+      corto: { title: "Santa express:", wishes: "Mis deseos de Navidad:" }
     };
 
     const envelopeWrap = document.getElementById("envelopeWrap");
@@ -729,6 +15,7 @@
     const waBtn = document.getElementById("waBtn");
     const printBtn = document.getElementById("printBtn");
     const snowBtn = document.getElementById("snowBtn");
+    const windBtn = document.getElementById("windBtn");
     const soundBtn = document.getElementById("soundBtn");
     const copyBtn = document.getElementById("copyBtn");
     const resetBtn = document.getElementById("resetBtn");
@@ -749,30 +36,48 @@
     const firmaEl = document.getElementById("firma");
 
     let currentTone = "clasico";
-    let soundEnabled = true;
+    let soundMuted = false;
+    let audioUnlocked = false;
+    let audioCtx = null;
     let snowEnabled = true;
+    let windEnabled = false;
     let isOpening = false;
     let lastTouchTime = 0;
+    let sendTimer = null;
+
+    function unlockAudio() {
+      if (soundMuted) return null;
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return null;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        audioUnlocked = true;
+        return audioCtx;
+      } catch (e) {
+        return null;
+      }
+    }
 
     function playChime() {
-      if (!soundEnabled) return;
+      if (soundMuted) return;
+      const ctx = unlockAudio();
+      if (!ctx) return;
       try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        const ctx = new AudioCtx();
         const notes = [523.25, 659.25, 783.99];
         notes.forEach((freq, idx) => {
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
           osc.type = "triangle";
           osc.frequency.value = freq;
-          gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.08);
-          gain.gain.exponentialRampToValueAtTime(0.08, ctx.currentTime + idx * 0.08 + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + idx * 0.08 + 0.35);
+          const start = ctx.currentTime + idx * 0.08;
+          gain.gain.setValueAtTime(0.001, start);
+          gain.gain.exponentialRampToValueAtTime(0.08, start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.35);
           osc.connect(gain);
           gain.connect(ctx.destination);
-          osc.start(ctx.currentTime + idx * 0.08);
-          osc.stop(ctx.currentTime + idx * 0.08 + 0.36);
+          osc.start(start);
+          osc.stop(start + 0.36);
         });
       } catch (e) {}
     }
@@ -826,7 +131,7 @@
       const selected = document.querySelector('input[name="comportamiento"]:checked');
       const params = new URLSearchParams(window.location.search);
       const para = (params.get("para") || "").trim();
-      const lines = [
+      return [
         "🎄 *Carta a Santa*",
         ...(para ? [`Para: ${para}`] : []),
         `Estilo: ${currentTone}`,
@@ -836,13 +141,11 @@
         `Galletas y leche: ${cookiesCheck.checked ? "Sí" : "No"}`,
         `Deseos:\n${deseosEl.value.trim() || "—"}`,
         `Firma: ${firmaEl.value.trim() || "—"}`
-      ];
-      return lines.join("\n");
+      ].join("\n");
     }
 
     function updatePreviewAndCounter() {
-      const len = deseosEl.value.length;
-      charCount.textContent = `${len} / 600 caracteres`;
+      charCount.textContent = `${deseosEl.value.length} / 600 caracteres`;
       previewText.textContent = buildMessage();
     }
 
@@ -887,25 +190,39 @@
       } catch (e) {}
     }
 
-    function openSealedModal() {
-      saveData(false);
-      updatePreviewAndCounter();
-      if (!nombreEl.value.trim() || !deseosEl.value.trim()) {
-        statusMsg.classList.add("warn");
-        statusMsg.textContent = "Sugerencia: completa nombre y deseos (puedes enviar igual).";
-      } else {
-        statusMsg.classList.remove("warn");
-        statusMsg.textContent = "Carta lista para sellar.";
-      }
-      sealedOverlay.classList.add("visible");
-    }
-
     function sendWhatsApp() {
+      if (sendTimer) {
+        clearTimeout(sendTimer);
+        sendTimer = null;
+      }
       const texto = buildMessage();
       const base = WHATSAPP_NUMBER
         ? `https://wa.me/${WHATSAPP_NUMBER}?text=`
         : "https://wa.me/?text=";
       window.location.href = base + encodeURIComponent(texto);
+    }
+
+    function openSealedModal() {
+      saveData(false);
+      updatePreviewAndCounter();
+      if (!nombreEl.value.trim() || !deseosEl.value.trim()) {
+        statusMsg.classList.add("warn");
+        statusMsg.textContent = "Sugerencia: completa nombre y deseos (se enviará igual).";
+      } else {
+        statusMsg.classList.remove("warn");
+        statusMsg.textContent = "Carta sellada para el Polo Norte.";
+      }
+      sealedOverlay.classList.add("visible");
+      if (sendTimer) clearTimeout(sendTimer);
+      sendTimer = setTimeout(sendWhatsApp, 1100);
+    }
+
+    function cancelSealedModal() {
+      if (sendTimer) {
+        clearTimeout(sendTimer);
+        sendTimer = null;
+      }
+      sealedOverlay.classList.remove("visible");
     }
 
     function copyMessage() {
@@ -935,10 +252,11 @@
       statusMsg.textContent = "Carta nueva lista.";
     }
 
-    // Nieve ligera
+    // Nieve ligera con pausa y viento
     const canvas = document.getElementById("snowCanvas");
     const ctx = canvas.getContext("2d");
     let flakes = [];
+    let windTick = 0;
 
     function resizeSnow() {
       canvas.width = window.innerWidth;
@@ -949,7 +267,7 @@
           y: Math.random() * canvas.height,
           r: 1.5 + Math.random() * 2.8,
           v: 0.6 + Math.random() * 1.4,
-          drift: (Math.random() - 0.5) * 0.6
+          drift: (Math.random() - 0.5) * 0.5
         }));
       }
     }
@@ -957,21 +275,29 @@
     function drawSnow() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       if (snowEnabled) {
+        windTick += 0.015;
+        const gust = windEnabled ? 1.4 + Math.sin(windTick) * 0.8 : 0;
         ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
         flakes.forEach((f) => {
           ctx.beginPath();
           ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
           ctx.fill();
-          f.y += f.v;
-          f.x += f.drift;
+          f.y += f.v * (windEnabled ? 1.15 : 1);
+          f.x += f.drift + gust;
           if (f.y > canvas.height) {
             f.y = -8;
             f.x = Math.random() * canvas.width;
           }
+          if (f.x > canvas.width + 12) f.x = -12;
+          if (f.x < -12) f.x = canvas.width + 12;
         });
       }
       requestAnimationFrame(drawSnow);
     }
+
+    document.addEventListener("pointerdown", () => {
+      if (!audioUnlocked && !soundMuted) unlockAudio();
+    }, { once: true });
 
     envelopeWrap.addEventListener("touchend", (e) => {
       lastTouchTime = Date.now();
@@ -991,19 +317,25 @@
     saveBtn.addEventListener("click", () => saveData(true));
     waBtn.addEventListener("click", openSealedModal);
     confirmWaBtn.addEventListener("click", sendWhatsApp);
-    editAgainBtn.addEventListener("click", () => sealedOverlay.classList.remove("visible"));
+    editAgainBtn.addEventListener("click", cancelSealedModal);
     printBtn.addEventListener("click", () => window.print());
     copyBtn.addEventListener("click", copyMessage);
     resetBtn.addEventListener("click", resetLetter);
 
     snowBtn.addEventListener("click", () => {
       snowEnabled = !snowEnabled;
-      snowBtn.textContent = `Nieve: ${snowEnabled ? "ON" : "OFF"}`;
+      snowBtn.textContent = `Nieve: ${snowEnabled ? "ON" : "PAUSA"}`;
+    });
+
+    windBtn.addEventListener("click", () => {
+      windEnabled = !windEnabled;
+      windBtn.textContent = `Viento: ${windEnabled ? "ON" : "OFF"}`;
     });
 
     soundBtn.addEventListener("click", () => {
-      soundEnabled = !soundEnabled;
-      soundBtn.textContent = `Sonido: ${soundEnabled ? "ON" : "OFF"}`;
+      soundMuted = !soundMuted;
+      soundBtn.textContent = soundMuted ? "Sonido: SILENCIO" : "Sonido: ON";
+      if (!soundMuted) unlockAudio();
     });
 
     document.querySelectorAll(".tone-btn").forEach((btn) => {
@@ -1050,5 +382,3 @@
     loadData();
     updatePreviewAndCounter();
   </script>
-</body>
-</html>
