@@ -1,34 +1,596 @@
-    const snowCanvas = document.getElementById("snowCanvas");
-    if (snowCanvas) {
-      const sctx = snowCanvas.getContext("2d");
-      let flakes = [];
-      const initSnow = () => {
-        snowCanvas.width = window.innerWidth;
-        snowCanvas.height = window.innerHeight;
-        flakes = Array.from({ length: 180 }, () => ({
-          x: Math.random() * snowCanvas.width,
-          y: Math.random() * snowCanvas.height,
-          r: 1.4 + Math.random() * 3.4,
-          v: 0.9 + Math.random() * 2.2,
-          drift: (Math.random() - 0.5) * 0.9
-        }));
-      };
-      const renderSnow = () => {
-        sctx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
-        sctx.fillStyle = "rgba(255, 255, 255, 0.9)";
-        flakes.forEach((f) => {
-          sctx.beginPath();
-          sctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-          sctx.fill();
-          f.y += f.v;
-          f.x += f.drift;
-          if (f.y > snowCanvas.height) { f.y = -8; f.x = Math.random() * snowCanvas.width; }
-          if (f.x > snowCanvas.width + 10) f.x = -10;
-          if (f.x < -10) f.x = snowCanvas.width + 10;
-        });
-        requestAnimationFrame(renderSnow);
-      };
-      window.addEventListener("resize", initSnow);
-      initSnow();
-      renderSnow();
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Carta a Santa — Sobre Interactivo</title>
+  <style>
+    :root {
+      --rojo: #c41e1e;
+      --rojo-oscuro: #8f1212;
+      --verde: #2d4f36;
+      --verde-claro: #3a6848;
+      --papel: #fffdf9;
+      --tinta: #2c2c2c;
+      --linea: #7a7a7a;
+      --sombra: 0 22px 50px rgba(0, 0, 0, 0.22);
     }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 20% 15%, rgba(196, 30, 30, 0.10), transparent 45%),
+        radial-gradient(circle at 85% 80%, rgba(45, 79, 54, 0.12), transparent 45%),
+        #f4efe8;
+      color: var(--tinta);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 14px 48px;
+    }
+
+    .topbar {
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .badge {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--verde);
+      background: rgba(45, 79, 54, 0.1);
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--rojo);
+      color: #fff;
+    }
+
+    .btn-secondary {
+      background: var(--verde);
+      color: #fff;
+    }
+
+    .btn-whatsapp {
+      background: #1fa855;
+      color: #fff;
+    }
+
+    .btn-ghost {
+      background: #fff;
+      color: var(--tinta);
+      border: 1px solid #d6d0c7;
+    }
+
+    .stage {
+      width: 100%;
+      max-width: 680px;
+      perspective: 1400px;
+    }
+
+    /* SOBRE CERRADO */
+    .envelope-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 460px;
+      aspect-ratio: 4 / 3;
+      margin: 24px auto;
+      cursor: pointer;
+      transition: opacity 0.35s ease, transform 0.45s ease;
+    }
+
+    .envelope-wrap.hidden {
+      display: none;
+    }
+
+    .envelope {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 16px;
+      background: repeating-linear-gradient(
+        -45deg,
+        var(--rojo) 0 16px,
+        #fff 16px 32px,
+        var(--verde) 32px 48px,
+        #fff 48px 64px
+      );
+      padding: 12px;
+      box-shadow: var(--sombra);
+    }
+
+    .envelope-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: #fbf6ee;
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 56%;
+      background: linear-gradient(180deg, var(--rojo) 0%, var(--rojo-oscuro) 100%);
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      transform-origin: top center;
+      transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 3;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.18);
+    }
+
+    .envelope-wrap.opening .flap {
+      transform: rotateX(175deg);
+    }
+
+    .pocket-left,
+    .pocket-right,
+    .pocket-bottom {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+    }
+
+    .pocket-left {
+      background: #efe5d6;
+      clip-path: polygon(0 0, 52% 52%, 0 100%);
+    }
+
+    .pocket-right {
+      background: #e6d9c5;
+      clip-path: polygon(100% 0, 48% 52%, 100% 100%);
+    }
+
+    .pocket-bottom {
+      background: #f5ede0;
+      clip-path: polygon(0 100%, 50% 44%, 100% 100%);
+      border-top: 1px solid rgba(0, 0, 0, 0.05);
+    }
+
+    .wax-seal {
+      position: relative;
+      z-index: 4;
+      margin-top: 44px;
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 30%, #e63939, #8d0f0f 75%);
+      color: #fff5e6;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 24px rgba(110, 10, 10, 0.4), inset 0 2px 6px rgba(255,255,255,0.28);
+      border: 3px solid rgba(255, 235, 205, 0.45);
+      user-select: none;
+    }
+
+    .wax-seal span:first-child {
+      font-size: 1.5rem;
+      line-height: 1;
+    }
+
+    .wax-seal span:last-child {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-top: 3px;
+    }
+
+    .hint {
+      text-align: center;
+      font-size: 0.95rem;
+      color: #555;
+      margin-top: 8px;
+    }
+
+    /* CARTA EDITABLE */
+    .letter-card {
+      display: none;
+      background: repeating-linear-gradient(
+        -45deg,
+        var(--rojo) 0 14px,
+        #fff 14px 28px,
+        var(--verde) 28px 42px,
+        #fff 42px 56px
+      );
+      padding: 16px;
+      border-radius: 16px;
+      box-shadow: var(--sombra);
+      animation: slideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .letter-card.visible {
+      display: block;
+    }
+
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(28px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .letter-sheet {
+      background: var(--papel);
+      border-radius: 10px;
+      padding: 28px 26px 34px;
+      position: relative;
+    }
+
+    .letter-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(1.8rem, 4.5vw, 2.5rem);
+      color: var(--rojo);
+    }
+
+    .stamp {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      border: 2px dashed var(--verde);
+      border-radius: 8px;
+      padding: 8px 12px;
+      background: rgba(58, 104, 72, 0.08);
+      color: var(--verde);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .field-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 1.1rem;
+      margin: 14px 0;
+    }
+
+    .line-input {
+      border: 0;
+      border-bottom: 1.5px solid var(--linea);
+      background: transparent;
+      font-size: 1.08rem;
+      font-family: inherit;
+      color: var(--tinta);
+      padding: 4px 6px;
+      min-width: 120px;
+      flex: 1;
+    }
+
+    .line-input.short {
+      max-width: 84px;
+      flex: 0 0 84px;
+      text-align: center;
+    }
+
+    .line-input:focus {
+      outline: none;
+      border-bottom-color: var(--rojo);
+      background: rgba(196, 30, 30, 0.04);
+    }
+
+    .behavior-group {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin: 16px 0 22px;
+    }
+
+    .behavior-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1.5px solid #cfc8be;
+      background: #fff;
+      font-size: 1rem;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .behavior-chip input {
+      accent-color: var(--rojo);
+    }
+
+    .wishes-label {
+      font-size: 1.1rem;
+      margin: 10px 0 8px;
+    }
+
+    .wishes-area {
+      width: 100%;
+      min-height: 210px;
+      border: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 33px,
+        var(--linea) 33px,
+        var(--linea) 34.5px
+      );
+      line-height: 34.5px;
+      font-size: 1.08rem;
+      font-family: inherit;
+      color: var(--tinta);
+      resize: vertical;
+      padding: 0 4px;
+    }
+
+    .wishes-area:focus {
+      outline: none;
+    }
+
+    .signoff {
+      margin-top: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 340px;
+    }
+
+    .status {
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: var(--verde);
+      min-height: 20px;
+    }
+
+    @media print {
+      body {
+        background: #fff;
+        padding: 0;
+      }
+      .topbar, .envelope-wrap, .hint, .status {
+        display: none !important;
+      }
+      .letter-card {
+        display: block !important;
+        box-shadow: none;
+        padding: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <span class="badge">Polo Norte • Envío Express</span>
+    <div class="actions">
+      <button class="btn-ghost" id="foldBtn" type="button" style="display:none;">Cerrar sobre</button>
+      <button class="btn-secondary" id="saveBtn" type="button">Guardar</button>
+      <button class="btn-whatsapp" id="waBtn" type="button">Enviar por WhatsApp</button>
+      <button class="btn-primary" id="printBtn" type="button">Imprimir / PDF</button>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="envelope-wrap" id="envelopeWrap" role="button" tabindex="0" aria-label="Abrir sobre de Carta a Santa">
+      <div class="envelope">
+        <div class="envelope-inner">
+          <div class="flap"></div>
+          <div class="pocket-left"></div>
+          <div class="pocket-right"></div>
+          <div class="pocket-bottom"></div>
+          <div class="wax-seal">
+            <span>★</span>
+            <span>Abrir</span>
+          </div>
+        </div>
+      </div>
+      <p class="hint">Toca el sello para abrir el sobre y editar tu carta</p>
+    </div>
+
+    <article class="letter-card" id="letterCard">
+      <div class="letter-sheet">
+        <div class="letter-header">
+          <h1>Querido Santa:</h1>
+          <div class="stamp">❄ POLO NORTE • ENVÍO EXPRESS</div>
+        </div>
+
+        <div class="field-row">
+          <label for="nombre">Mi nombre es</label>
+          <input class="line-input" id="nombre" type="text" placeholder="Escribe tu nombre" />
+        </div>
+
+        <div class="field-row">
+          <label for="edad">Tengo</label>
+          <input class="line-input short" id="edad" type="text" placeholder="—" />
+          <span>años y este año me porté:</span>
+        </div>
+
+        <div class="behavior-group" role="radiogroup" aria-label="Comportamiento este año">
+          <label class="behavior-chip">
+            <input type="radio" name="comportamiento" value="Muy bien" />
+            Muy bien
+          </label>
+          <label class="behavior-chip">
+            <input type="radio" name="comportamiento" value="Bien" />
+            Bien
+          </label>
+          <label class="behavior-chip">
+            <input type="radio" name="comportamiento" value="Regular" />
+            Regular
+          </label>
+        </div>
+
+        <p class="wishes-label">Esta navidad me gustaría pedirte:</p>
+        <textarea class="wishes-area" id="deseos" placeholder="Escribe aquí tus deseos..."></textarea>
+
+        <div class="signoff">
+          <label for="firma">Gracias, con cariño:</label>
+          <input class="line-input" id="firma" type="text" placeholder="Tu firma" />
+        </div>
+
+        <div class="status" id="statusMsg"></div>
+      </div>
+    </article>
+  </div>
+
+  <script>
+    const WHATSAPP_NUMBER = "593984788162";
+    const STORAGE_KEY = "carta_santa_editable_v1";
+
+    const envelopeWrap = document.getElementById("envelopeWrap");
+    const letterCard = document.getElementById("letterCard");
+    const foldBtn = document.getElementById("foldBtn");
+    const saveBtn = document.getElementById("saveBtn");
+    const waBtn = document.getElementById("waBtn");
+    const printBtn = document.getElementById("printBtn");
+    const statusMsg = document.getElementById("statusMsg");
+
+    const nombreEl = document.getElementById("nombre");
+    const edadEl = document.getElementById("edad");
+    const deseosEl = document.getElementById("deseos");
+    const firmaEl = document.getElementById("firma");
+
+    function openEnvelope() {
+      if (envelopeWrap.classList.contains("opening")) return;
+      envelopeWrap.classList.add("opening");
+      setTimeout(() => {
+        envelopeWrap.classList.add("hidden");
+        letterCard.classList.add("visible");
+        foldBtn.style.display = "inline-block";
+        nombreEl.focus();
+      }, 650);
+    }
+
+    function foldEnvelope() {
+      letterCard.classList.remove("visible");
+      envelopeWrap.classList.remove("hidden", "opening");
+      foldBtn.style.display = "none";
+    }
+
+    function saveData() {
+      const selected = document.querySelector('input[name="comportamiento"]:checked');
+      const data = {
+        nombre: nombreEl.value,
+        edad: edadEl.value,
+        comportamiento: selected ? selected.value : "",
+        deseos: deseosEl.value,
+        firma: firmaEl.value
+      };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        statusMsg.textContent = "Guardado en este navegador.";
+      } catch (e) {
+        statusMsg.textContent = "No se pudo guardar automáticamente.";
+      }
+    }
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        nombreEl.value = data.nombre || "";
+        edadEl.value = data.edad || "";
+        deseosEl.value = data.deseos || "";
+        firmaEl.value = data.firma || "";
+        if (data.comportamiento) {
+          const radio = document.querySelector(`input[name="comportamiento"][value="${data.comportamiento}"]`);
+          if (radio) radio.checked = true;
+        }
+      } catch (e) {}
+    }
+
+    function sendWhatsApp() {
+      saveData();
+      const selected = document.querySelector('input[name="comportamiento"]:checked');
+      const texto = [
+        "🎄 *Carta a Santa*",
+        `Nombre: ${nombreEl.value || "—"}`,
+        `Edad: ${edadEl.value || "—"}`,
+        `Comportamiento: ${selected ? selected.value : "—"}`,
+        `Deseos:\n${deseosEl.value || "—"}`,
+        `Firma: ${firmaEl.value || "—"}`
+      ].join("\n");
+
+      const base = WHATSAPP_NUMBER
+        ? `https://wa.me/${WHATSAPP_NUMBER}?text=`
+        : "https://wa.me/?text=";
+      window.open(base + encodeURIComponent(texto), "_blank", "noopener");
+    }
+
+    envelopeWrap.addEventListener("click", openEnvelope);
+    envelopeWrap.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openEnvelope();
+      }
+    });
+
+    foldBtn.addEventListener("click", foldEnvelope);
+    saveBtn.addEventListener("click", saveData);
+    waBtn.addEventListener("click", sendWhatsApp);
+    printBtn.addEventListener("click", () => window.print());
+
+    [nombreEl, edadEl, deseosEl, firmaEl].forEach((el) => {
+      el.addEventListener("input", saveData);
+    });
+    document.querySelectorAll('input[name="comportamiento"]').forEach((r) => {
+      r.addEventListener("change", saveData);
+    });
+
+    loadData();
+  </script>
+</body>
+</html>
