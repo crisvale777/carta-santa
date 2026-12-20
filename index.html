@@ -54,7 +54,7 @@
       color: rgba(255, 255, 255, 0.85);
       font-size: 14px;
       animation: fall linear infinite;
-      text-shadow: 0 0 6px rgba(255,255,255,0.6);
+      text-shadow: 0 0 6px rgba(255, 255, 255, 0.6);
     }
 
     @keyframes fall {
@@ -158,7 +158,7 @@
     .animals-banner {
       width: 100%;
       max-width: 680px;
-      background: linear-gradient(180deg, rgba(255,255,255,0.96) 0%, #fffdf8 100%);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, #fffdf8 100%);
       border-radius: 22px;
       padding: 16px 14px 14px;
       margin-bottom: 18px;
@@ -239,7 +239,7 @@
       justify-content: center;
       background: radial-gradient(circle at 30% 25%, #ffffff, #f2e8d5);
       border: 3px solid var(--verde);
-      box-shadow: 0 8px 18px rgba(0,0,0,0.12);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.12);
       overflow: visible;
       animation: bounceFriend 3s ease-in-out infinite;
     }
@@ -377,7 +377,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 10px 24px rgba(110, 10, 10, 0.4), inset 0 2px 6px rgba(255,255,255,0.28);
+      box-shadow: 0 10px 24px rgba(110, 10, 10, 0.4), inset 0 2px 6px rgba(255, 255, 255, 0.28);
       border: 3px solid rgba(255, 235, 205, 0.45);
       user-select: none;
     }
@@ -590,7 +590,7 @@
 
     <div class="animals-row">
       <!-- DANTE (ELEFANTE) -->
-      <button class="animal-card" type="button" data-msg="🐘 Dante: ¡Un abrazo gigante y una Feliz Navidad llena de magia!" data-note="523.25">
+      <button class="animal-card" type="button" data-msg="🐘 Dante: ¡SOY DANTE SABIDURIA, PIDELE MUCHAS COSAS A MI PAPI EL PANZON!" data-note="523.25">
         <div class="animal-avatar">
           <svg viewBox="0 0 80 80" aria-hidden="true">
             <ellipse cx="18" cy="44" rx="13" ry="15" fill="#8b9aa8"/>
@@ -614,7 +614,7 @@
       </button>
 
       <!-- GUAPO (LOBO) -->
-      <button class="animal-card" type="button" data-msg="🐺 Guapo: ¡Aúllo de alegría! Que todos tus deseos lleguen al Polo Norte." data-note="587.33">
+      <button class="animal-card" type="button" data-msg="🐺 Guapo: ESTOY PETOSO ME TOCA BAÑO." data-note="587.33">
         <div class="animal-avatar">
           <svg viewBox="0 0 80 80" aria-hidden="true">
             <polygon points="20,34 26,12 36,28" fill="#63707d"/>
@@ -638,7 +638,7 @@
       </button>
 
       <!-- ESPUMILLA (PUMA) -->
-      <button class="animal-card" type="button" data-msg="🐆 Espumilla: ¡Con mucha energía te deseo una Navidad brillante y divertida!" data-note="659.25">
+      <button class="animal-card" type="button" data-msg="🐆 Espumilla: ¡POFAVOR ME PUEDEN COMPRAR UNA CAMITA!" data-note="659.25">
         <div class="animal-avatar">
           <svg viewBox="0 0 80 80" aria-hidden="true">
             <circle cx="24" cy="28" r="7" fill="#d4955a"/>
@@ -663,7 +663,7 @@
       </button>
 
       <!-- RAMÓN (TORO) -->
-      <button class="animal-card" type="button" data-msg="🐂 Ramón: ¡Muuucha felicidad y regalos debajo del arbolito esta Navidad!" data-note="783.99">
+      <button class="animal-card" type="button" data-msg="🐂 Ramón: ¡HOLA SOY RAMON PAZ MUUUUCHO GUSTO!" data-note="783.99">
         <div class="animal-avatar">
           <svg viewBox="0 0 80 80" aria-hidden="true">
             <path d="M24 34 Q12 24 18 14 Q22 23 28 28 Z" fill="#f5e6c8" stroke="#c9b48c" stroke-width="1"/>
@@ -754,7 +754,6 @@
     const WHATSAPP_NUMBER = "593984788162";
     const STORAGE_KEY = "carta_santa_editable_v1";
 
-    // Generar copos de nieve animados
     const snowContainer = document.getElementById("snowContainer");
     for (let i = 0; i < 28; i++) {
       const flake = document.createElement("span");
@@ -767,7 +766,6 @@
       snowContainer.appendChild(flake);
     }
 
-    // Sonido alegre y mensaje al tocar cada animalito
     let audioCtx = null;
     function playChime(freq) {
       try {
